@@ -5,6 +5,13 @@ parameters:
 	level: 9
 	paths:
 		- src
+		- tests
 	ignoreErrors:
 		-
+			# lazy initialization of the readonly property $isImage in isImage(); allowed by PHP within the class scope
 			identifier: property.readOnlyAssignNotInConstructor
+			path: src/Files/FileObject.php
+		-
+			# the same lazy initialization seen from a class using the trait (test double of FileObject)
+			identifier: property.uninitializedReadonly
+			path: tests/Files/FileObjectTest.php

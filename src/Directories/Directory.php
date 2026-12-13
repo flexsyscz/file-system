@@ -72,7 +72,7 @@ abstract class Directory
 	}
 
 
-	public function write(string $relativePath, string $data, ?int $mode = 0666): void
+	public function write(string $relativePath, string $data, ?int $mode = 0o666): void
 	{
 		FileSystem::write($this->getAbsolutePath($relativePath), $data, $mode);
 	}
@@ -90,7 +90,7 @@ abstract class Directory
 	}
 
 
-	public function createDir(string $relativePath, int $mode = 0777): void
+	public function createDir(string $relativePath, int $mode = 0o777): void
 	{
 		FileSystem::createDir($this->getAbsolutePath($relativePath), $mode);
 	}

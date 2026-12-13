@@ -160,7 +160,7 @@ class DirectoriesTest extends TestCase
 			['../secret.txt'],
 			['../../etc/passwd'],
 			['sub/../../secret.txt'],
-			['..\\secret.txt'],
+			['..\secret.txt'],
 			['../data-other/file.txt'],
 		];
 	}

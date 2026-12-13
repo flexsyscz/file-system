@@ -132,7 +132,7 @@ class CsvStreamTest extends TestCase
 		FileSystem::write($this->file, "a\n");
 		$reader = (new CsvStreamReader)->open($this->file);
 
-		$other = fopen($this->file, 'r');
+		$other = $this->openOtherHandle();
 		Assert::true(flock($other, LOCK_SH | LOCK_NB), 'another reader can read concurrently');
 		flock($other, LOCK_UN);
 		Assert::false(flock($other, LOCK_EX | LOCK_NB), 'writer must wait');
@@ -147,7 +147,7 @@ class CsvStreamTest extends TestCase
 	{
 		$writer = (new CsvStreamWriter)->open($this->file);
 
-		$other = fopen($this->file, 'r');
+		$other = $this->openOtherHandle();
 		Assert::false(flock($other, LOCK_SH | LOCK_NB));
 
 		$writer->close();
@@ -212,6 +212,21 @@ class CsvStreamTest extends TestCase
 		Assert::same('1', $row->id);
 		Assert::same('Alice', $row->name);
 		Assert::null($row->email);
+	}
+
+
+	/**
+	 * Opens an independent handle to the file, its locks are not shared with the tested stream.
+	 * @return resource
+	 */
+	private function openOtherHandle()
+	{
+		$handle = fopen($this->file, 'r');
+		if ($handle === false) {
+			throw new \RuntimeException("Unable to open $this->file");
+		}
+
+		return $handle;
 	}
 }
 

@@ -147,12 +147,11 @@ class ContainerTest extends TestCase
 
 		Assert::type(Container::class, $receiver->getContainer($upload));
 
-		$received = null;
-		$receiver->save($upload, function (Container $container) use (&$received): void {
-			$received = $container;
+		$receivedName = null;
+		$receiver->save($upload, function (Container $container) use (&$receivedName): void {
+			$receivedName = $container->name;
 		});
-		Assert::type(Container::class, $received);
-		Assert::same('file.txt', $received->name);
+		Assert::same('file.txt', $receivedName);
 	}
 
 
@@ -164,6 +163,10 @@ class ContainerTest extends TestCase
 	}
 
 
+	/**
+	 * @param int<1, max> $width
+	 * @param int<1, max> $height
+	 */
 	private function createImageUpload(string $name, int $width, int $height): FileUpload
 	{
 		$path = TempDir . '/upload/' . $name;

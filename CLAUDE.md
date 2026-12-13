@@ -20,15 +20,18 @@ for v in 8.1 8.2 8.3 8.4; do
   echo "== PHP $v"; "$PHP" vendor/bin/tester -p "$PHP" -C tests || break
 done
 
-# statická analýza (level 9, jen src/)
+# statická analýza (level 9, src/ i tests/)
 "$(brew --prefix)/opt/php@8.1/bin/php" vendor/bin/phpstan analyse
 
-# coding standard (Nette, preset php81)
-vendor/nette/coding-standard/ecs check src --preset php81        # kontrola
-vendor/nette/coding-standard/ecs check src --preset php81 --fix  # oprava
+# coding standard (Nette, preset php81): spouštět pod PHP 8.2+
+PHP84="$(brew --prefix)/opt/php@8.4/bin/php"
+"$PHP84" vendor/nette/coding-standard/ecs check src tests --preset php81        # kontrola
+"$PHP84" vendor/nette/coding-standard/ecs check src tests --preset php81 --fix  # oprava (spustit 2×, než se výsledek ustálí)
 ```
 
 `run-tests.sh` (PHPStan + testy na 8.1–8.4), `check-cs.sh` a `fix-cs.sh` jsou lokální skripty, ignorované v gitu. `run-tests.sh` je v POSIX sh (`#!/usr/bin/env sh`) a funguje přes `sh`, `bash`, `zsh` i `./run-tests.sh`. Bez bashismů a zshismů: žádná pole ani glob kvalifikátory, žádné spoléhání na rozdělení proměnné na slova (zsh ho nedělá). Testeru se vždy musí předat `-p <php>`, jinak testy poběží na výchozím `php` z PATH (8.6).
+
+Coding standard na PHP 8.1 padá: `nette/coding-standard` předává php-cs-fixeru pole souborů a ten na něj volá `iterator_to_array()`, které pole přijímá až od PHP 8.2. Varování fixeru o běhu na novějším PHP je v pořádku, preset `php81` drží pravidla pro 8.1.
 
 ## Struktura
 
@@ -56,4 +59,5 @@ vendor/nette/coding-standard/ecs check src --preset php81 --fix  # oprava
 
 ## Plán pro 3.0 (změny, které rozbijí zpětnou kompatibilitu, odložené rozhodnutím uživatele)
 
+- Trait `FileObject`: nahradit `public readonly bool $isImage` soukromou cache a nechat jen metodu `isImage()`. Pak půjdou z `phpstan.neon` odstranit obě výjimky (`property.readOnlyAssignNotInConstructor`, `property.uninitializedReadonly`).
 - CSV streamy: výchozí uvozovky `'` → `"` a escape znak `'\\'` → `''` (RFC 4180). Ve 2.x zůstávají `'` a `'\\'`, protože by jinak přestaly jít číst existující soubory.

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Flexsyscz\FileSystem\Uploads;
 
+use Flexsyscz\FileSystem\Exceptions\InvalidArgumentException;
 use Flexsyscz\FileSystem\Files\FileObject;
 use Flexsyscz\FileSystem\Files\ImageFile;
-use Flexsyscz\FileSystem\Exceptions\InvalidArgumentException;
 use Flexsyscz\FileSystem\Files\ImageHelper;
 use Nette\Http\FileUpload;
 use Nette\Utils\Image;
@@ -23,8 +23,9 @@ final class Container implements ImageFile
 	public readonly ?string $type;
 
 
-	public function __construct(private readonly FileUpload $fileUpload)
-	{
+	public function __construct(
+		private readonly FileUpload $fileUpload,
+	) {
 		$this->name = $fileUpload->getSanitizedName();
 		$this->size = $fileUpload->getSize();
 		$this->type = $fileUpload->getContentType();
@@ -86,7 +87,11 @@ final class Container implements ImageFile
 	 * @return Image
 	 * @throws ImageException
 	 */
-	public function getOptimizedImage(int|string|null $width = null, int|string|null $height = null, int $flags = Image::OrSmaller): Image
+	public function getOptimizedImage(
+		int|string|null $width = null,
+		int|string|null $height = null,
+		int $flags = Image::OrSmaller,
+	): Image
 	{
 		return ImageHelper::getOptimizedImage($this->fileUpload, $width, $height, $flags);
 	}
