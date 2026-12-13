@@ -9,6 +9,8 @@ Using this library helps you to manage your assets, uploads and other resources 
 - uploaded files wrapper with randomized names and image optimization
 - CSV stream reader and writer with file locking
 
+See [CHANGELOG](CHANGELOG.md) for the list of changes.
+
 
 Requirements
 ------------
