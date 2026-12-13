@@ -27,7 +27,7 @@ vendor/nette/coding-standard/ecs check src --preset php81        # kontrola
 vendor/nette/coding-standard/ecs check src --preset php81 --fix  # oprava
 ```
 
-`run-tests.sh`, `check-cs.sh` a `fix-cs.sh` jsou lokální skripty (ignorované v gitu). `run-tests.sh` spouští tester nad `.`, tedy i nad `vendor/`; používej příkaz výše.
+`run-tests.sh` (PHPStan + testy na 8.1–8.4), `check-cs.sh` a `fix-cs.sh` jsou lokální skripty, ignorované v gitu. Testeru se vždy musí předat `-p <php>`, jinak testy poběží na výchozím `php` z PATH (8.6). Tam padají kvůli deprecation hláškám z `react/promise` a `nette/tester`.
 
 ## Struktura
 

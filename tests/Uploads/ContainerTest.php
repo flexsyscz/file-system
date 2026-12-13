@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Uploads;
+
+use Flexsyscz\FileSystem\Exceptions\InvalidArgumentException;
+use Flexsyscz\FileSystem\Files\ImageFile;
+use Flexsyscz\FileSystem\Uploads\Container;
+use Flexsyscz\FileSystem\Uploads\Receiver;
+use Nette\Http\FileUpload;
+use Nette\Utils\FileSystem;
+use Nette\Utils\Image;
+use Nette\Utils\ImageColor;
+use Tester\Assert;
+use Tester\TestCase;
+
+require __DIR__ . '/../bootstrap.php';
+
+
+/**
+ * @testCase
+ */
+class ContainerTest extends TestCase
+{
+	public function tearDown(): void
+	{
+		FileSystem::delete(TempDir);
+	}
+
+
+	public function testTextFile(): void
+	{
+		$container = new Container($this->createUpload('My Document.txt', 'hello world'));
+
+		Assert::true($container->isOk());
+		Assert::same(UPLOAD_ERR_OK, $container->getError());
+		Assert::same('My-Document.txt', $container->name);
+		Assert::same(11, $container->size);
+		Assert::same('text/plain', $container->type);
+		Assert::false($container->isImage);
+		Assert::false($container->isImage());
+	}
+
+
+	public function testImageFile(): void
+	{
+		$container = new Container($this->createImageUpload('photo.png', 200, 100));
+
+		Assert::type(ImageFile::class, $container);
+		Assert::same('image/png', $container->type);
+		Assert::true($container->isImage);
+		Assert::true($container->isImage());
+	}
+
+
+	public function testImageWithWrongExtension(): void
+	{
+		// type is detected from the content, the extension is fixed by FileUpload::getSanitizedName()
+		$container = new Container($this->createImageUpload('photo.txt', 10, 10));
+
+		Assert::same('image/png', $container->type);
+		Assert::true($container->isImage());
+		Assert::same('photo.png', $container->name);
+	}
+
+
+	public function testFailedUpload(): void
+	{
+		$container = new Container(new FileUpload([
+			'name' => 'big.jpg',
+			'size' => 0,
+			'tmp_name' => '',
+			'error' => UPLOAD_ERR_INI_SIZE,
+		]));
+
+		Assert::false($container->isOk());
+		Assert::same(UPLOAD_ERR_INI_SIZE, $container->getError());
+		Assert::null($container->type);
+		Assert::false($container->isImage());
+	}
+
+
+	public function testGetOptimizedImageResizes(): void
+	{
+		$container = new Container($this->createImageUpload('photo.png', 200, 100));
+
+		$image = $container->getOptimizedImage(50);
+		Assert::same(50, $image->getWidth());
+		Assert::same(25, $image->getHeight());
+
+		$image = $container->getOptimizedImage(50, 50, Image::Stretch);
+		Assert::same(50, $image->getWidth());
+		Assert::same(50, $image->getHeight());
+
+		$image = $container->getOptimizedImage();
+		Assert::same(200, $image->getWidth());
+		Assert::same(100, $image->getHeight());
+	}
+
+
+	public function testMoveUpload(): void
+	{
+		$upload = $this->createUpload('file.txt', 'content');
+		$source = $upload->getTemporaryFile();
+		$container = new Container($upload);
+
+		$dest = TempDir . '/storage/sub/file.txt';
+		$container->moveUpload($dest);
+
+		Assert::false(is_file($source));
+		Assert::same('content', FileSystem::read($dest));
+	}
+
+
+	public function testRandomizedName(): void
+	{
+		$container = new Container($this->createUpload('photo.txt', 'x'));
+
+		Assert::match('~^[0-9a-z]{10}_photo\.txt$~', $container->getRandomizedName());
+		Assert::match('~^[A-F]{4}_photo\.txt$~', $container->getRandomizedName(4, 'A-F'));
+		Assert::match(
+			'~^photo\.txt\.[0-9a-z]{6}$~',
+			$container->getRandomizedName(6, mapper: fn(string $prefix, string $name): string => "$name.$prefix"),
+		);
+	}
+
+
+	public function testRandomizedNameInvalidArguments(): void
+	{
+		$container = new Container($this->createUpload('photo.txt', 'x'));
+
+		Assert::exception(fn() => $container->getRandomizedName(0), InvalidArgumentException::class);
+		Assert::exception(fn() => $container->getRandomizedName(10, ''), InvalidArgumentException::class);
+		Assert::exception(
+			fn() => $container->getRandomizedName(mapper: fn() => 123),
+			InvalidArgumentException::class,
+			'Mapper must return a string, int returned.',
+		);
+	}
+
+
+	public function testReceiver(): void
+	{
+		$receiver = new Receiver;
+		$upload = $this->createUpload('file.txt', 'content');
+
+		Assert::type(Container::class, $receiver->getContainer($upload));
+
+		$received = null;
+		$receiver->save($upload, function (Container $container) use (&$received): void {
+			$received = $container;
+		});
+		Assert::type(Container::class, $received);
+		Assert::same('file.txt', $received->name);
+	}
+
+
+	private function createUpload(string $name, string $content): FileUpload
+	{
+		$path = TempDir . '/upload/' . $name;
+		FileSystem::write($path, $content);
+		return new FileUpload($path);
+	}
+
+
+	private function createImageUpload(string $name, int $width, int $height): FileUpload
+	{
+		$path = TempDir . '/upload/' . $name;
+		FileSystem::createDir(dirname($path));
+		Image::fromBlank($width, $height, ImageColor::rgb(255, 0, 0))->save($path, type: Image::PNG);
+		return new FileUpload($path);
+	}
+}
+
+(new ContainerTest)->run();

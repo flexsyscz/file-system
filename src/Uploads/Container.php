@@ -51,14 +51,13 @@ final class Container implements ImageFile
 
 
 	/**
-	 * @param int $length
-	 * @param string $charsetMask
-	 * @param callable|null $mapper
-	 * @return string
+	 * Returns the sanitized name prefixed with a random string, e.g. 'k3j9x0a1b2_photo.jpg'.
+	 * @param (callable(string $prefix, string $name): mixed)|null $mapper custom composition of the prefix and the name, must return a string
+	 * @throws InvalidArgumentException
 	 */
 	public function getRandomizedName(int $length = 10, string $charsetMask = '0-9a-z', ?callable $mapper = null): string
 	{
-		if($length < 1) {
+		if ($length < 1) {
 			throw new InvalidArgumentException('Length must be equal or greater than 1.');
 		}
 
@@ -67,7 +66,16 @@ final class Container implements ImageFile
 		}
 
 		$prefix = Random::generate($length, $charsetMask);
-		return $mapper ? call_user_func($mapper, $prefix, $this->name) : sprintf('%s_%s', $prefix, $this->name);
+		if ($mapper === null) {
+			return sprintf('%s_%s', $prefix, $this->name);
+		}
+
+		$name = $mapper($prefix, $this->name);
+		if (!is_string($name)) {
+			throw new InvalidArgumentException(sprintf('Mapper must return a string, %s returned.', get_debug_type($name)));
+		}
+
+		return $name;
 	}
 
 
@@ -80,6 +88,6 @@ final class Container implements ImageFile
 	 */
 	public function getOptimizedImage(int|string|null $width = null, int|string|null $height = null, int $flags = Image::OrSmaller): Image
 	{
-		return ImageHelper::getOptimizedImage($this->fileUpload);
+		return ImageHelper::getOptimizedImage($this->fileUpload, $width, $height, $flags);
 	}
 }
