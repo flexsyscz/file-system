@@ -75,9 +75,10 @@ done
 
 ## Stav projektu
 
-- Poslední tag `v2.1`, `branch-alias` je `dev-main: 2.2-dev`.
-- Úpravy probíhají po krocích podle analýzy z 2026-12-13. Další krok vždy odsouhlasí uživatel.
-- Práce na 2.2 se dělá ve větvi `fixes-v2.2`, bez změn, které by rozbily zpětnou kompatibilitu.
+- Aktuální verze je **v2.2** (tag na `main`, vydaná 2026-12-13 přes PR #1). `branch-alias` zůstává `dev-main: 2.2-dev`, zvednout ho až s dalšími změnami.
+- Body z analýzy z 2026-12-13, které jdou udělat bez rozbití zpětné kompatibility, jsou hotové. Další změny zatím nejsou naplánované.
+- Další krok vždy odsouhlasí uživatel. Změny se dělají ve vlastní větvi a do `main` jdou přes pull request na GitHubu (`gh` je v `/opt/homebrew/bin/gh`, mimo PATH tohoto shellu).
+- Tagy jsou lightweight (bez anotace), ve tvaru `vX.Y` nebo `vX.Y.Z`.
 
 ## Plán pro 3.0 (změny, které rozbijí zpětnou kompatibilitu, odložené rozhodnutím uživatele)
 
