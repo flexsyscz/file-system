@@ -1,6 +1,4 @@
-<?php
-
-declare(strict_types=1);
+<?php declare(strict_types=1);
 
 namespace Flexsyscz\FileSystem\Uploads;
 
@@ -17,6 +15,6 @@ final class Receiver
 
 	public function save(FileUpload $fileUpload, callable $callback): void
 	{
-		call_user_func($callback, $this->getContainer($fileUpload));
+		$callback($this->getContainer($fileUpload));
 	}
 }

@@ -1,6 +1,4 @@
-<?php
-
-declare(strict_types=1);
+<?php declare(strict_types=1);
 
 namespace Tests\Uploads;
 
@@ -159,7 +157,7 @@ class ContainerTest extends TestCase
 	{
 		$path = TempDir . '/upload/' . $name;
 		FileSystem::write($path, $content);
-		return new FileUpload($path);
+		return self::fileUploadFromPath($path);
 	}
 
 
@@ -172,7 +170,21 @@ class ContainerTest extends TestCase
 		$path = TempDir . '/upload/' . $name;
 		FileSystem::createDir(dirname($path));
 		Image::fromBlank($width, $height, ImageColor::rgb(255, 0, 0))->save($path, type: Image::PNG);
-		return new FileUpload($path);
+		return self::fileUploadFromPath($path);
+	}
+
+
+	/**
+	 * new FileUpload(string $path) is not supported by nette/http 3.3.0, the array form works in all 3.3.x
+	 */
+	private static function fileUploadFromPath(string $path): FileUpload
+	{
+		return new FileUpload([
+			'name' => basename($path),
+			'size' => (int) filesize($path),
+			'tmp_name' => $path,
+			'error' => UPLOAD_ERR_OK,
+		]);
 	}
 }
 

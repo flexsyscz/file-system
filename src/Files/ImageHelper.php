@@ -1,6 +1,4 @@
-<?php
-
-declare(strict_types=1);
+<?php declare(strict_types=1);
 
 namespace Flexsyscz\FileSystem\Files;
 
@@ -13,11 +11,7 @@ use Nette\Utils\ImageException;
 class ImageHelper
 {
 	/**
-	 * @param string|FileUpload $file
-	 * @param int|string|null $width
-	 * @param int|string|null $height
 	 * @param int-mask-of<Image::OrSmaller|Image::OrBigger|Image::Stretch|Image::Cover|Image::ShrinkOnly> $flags
-	 * @return Image
 	 * @throws ImageException
 	 */
 	public static function getOptimizedImage(

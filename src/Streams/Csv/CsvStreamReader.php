@@ -1,6 +1,4 @@
-<?php
-
-declare(strict_types=1);
+<?php declare(strict_types=1);
 
 namespace Flexsyscz\FileSystem\Streams\Csv;
 
@@ -22,7 +20,7 @@ class CsvStreamReader implements StreamReader
 	{
 		if ($this->file !== null) {
 			@flock($this->file, LOCK_UN); // @ - destructor must not throw
-			@fclose($this->file);
+			@fclose($this->file); // @ - destructor must not throw
 		}
 	}
 
