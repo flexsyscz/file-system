@@ -22,7 +22,7 @@ jobs:
             dependencies: 'lowest'
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -30,7 +30,7 @@ jobs:
           extensions: gd, exif, fileinfo
           coverage: none
 
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
         with:
           dependency-versions: ${{ matrix.dependencies }}
 
@@ -38,7 +38,7 @@ jobs:
         run: vendor/bin/tester -p php -C tests -s
 
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: output-php${{ matrix.php }}-${{ matrix.dependencies }}
           path: tests/**/output
@@ -48,7 +48,7 @@ jobs:
     name: PHPStan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -56,7 +56,7 @@ jobs:
           extensions: gd, exif, fileinfo
           coverage: none
 
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
 
       - name: PHPStan
         run: vendor/bin/phpstan analyse --no-progress
@@ -65,7 +65,7 @@ jobs:
     name: Coding standard
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # DressCode runs on PHP 8.4+ in its own environment, the target PHP version is read from composer.json
       - uses: shivammathur/setup-php@v2
