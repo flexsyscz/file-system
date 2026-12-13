@@ -1,6 +1,4 @@
-<?php
-
-declare(strict_types=1);
+<?php declare(strict_types=1);
 
 namespace Flexsyscz\FileSystem\Files;
 
@@ -13,36 +11,48 @@ use Nette\Utils\ImageException;
 class ImageHelper
 {
 	/**
-	 * @param string|FileUpload $file
-	 * @param int|string|null $width
-	 * @param int|string|null $height
 	 * @param int-mask-of<Image::OrSmaller|Image::OrBigger|Image::Stretch|Image::Cover|Image::ShrinkOnly> $flags
-	 * @return Image
 	 * @throws ImageException
 	 */
-	public static function getOptimizedImage(string|FileUpload $file, int|string|null $width = null, int|string|null $height = null, int $flags = Image::OrSmaller): Image
+	public static function getOptimizedImage(
+		string|FileUpload $file,
+		int|string|null $width = null,
+		int|string|null $height = null,
+		int $flags = Image::OrSmaller,
+	): Image
 	{
-			$exif = @exif_read_data($file instanceof FileUpload ? $file->getTemporaryFile() : $file);
-			$image = $file instanceof FileUpload ? $file->toImage() : Image::fromFile($file);
-			if (is_array($exif) && !empty($exif['Orientation'])) {
-				$backgroundColor = ImageColor::hex('#000');
-				switch ($exif['Orientation']) {
-					case 8:
-						$image = $image->rotate(90, $backgroundColor);
-						break;
-					case 3:
-						$image = $image->rotate(180, $backgroundColor);
-						break;
-					case 6:
-						$image = $image->rotate(-90, $backgroundColor);
-						break;
-				}
-			}
+		$exif = function_exists('exif_read_data') // ext-exif is optional, without it the orientation is not fixed
+			? @exif_read_data($file instanceof FileUpload ? $file->getTemporaryFile() : $file) // @ - file may not contain EXIF
+			: false;
+		$image = $file instanceof FileUpload ? $file->toImage() : Image::fromFile($file);
+		if (is_array($exif) && isset($exif['Orientation']) && is_numeric($exif['Orientation'])) {
+			self::fixOrientation($image, (int) $exif['Orientation']);
+		}
 
-			if ($width || $height) {
-				$image->resize($width, $height, $flags);
-			}
+		if ($width || $height) {
+			$image->resize($width, $height, $flags);
+		}
 
-			return $image;
+		return $image;
+	}
+
+
+	/**
+	 * Transforms the image to be displayed as intended by the EXIF orientation 1–8; mirrored orientations included.
+	 * Image::rotate() turns counterclockwise.
+	 */
+	private static function fixOrientation(Image $image, int $orientation): void
+	{
+		$black = ImageColor::rgb(0, 0, 0); // not visible, rotations are by right angles
+		match ($orientation) {
+			2 => $image->flip(IMG_FLIP_HORIZONTAL),
+			3 => $image->rotate(180, $black),
+			4 => $image->flip(IMG_FLIP_VERTICAL),
+			5 => $image->rotate(-90, $black)->flip(IMG_FLIP_HORIZONTAL), // transpose
+			6 => $image->rotate(-90, $black),
+			7 => $image->rotate(-90, $black)->flip(IMG_FLIP_VERTICAL), // transverse
+			8 => $image->rotate(90, $black),
+			default => null, // 1 or invalid value: as stored
+		};
 	}
 }

@@ -1,6 +1,4 @@
-<?php
-
-declare(strict_types=1);
+<?php declare(strict_types=1);
 
 namespace Flexsyscz\FileSystem\Streams\Csv;
 
@@ -13,40 +11,67 @@ class CsvStreamReader implements StreamReader
 {
 	public const Delimiter = ';';
 
-	/** @var resource */
+	/** @var resource|null */
 	private $file;
+	private bool $checkBom = false;
 
 
-	public function open(string $filePath): StreamReader
+	public function __destruct()
 	{
-		$file = fopen($filePath, 'r');
-		if (!$file) {
+		if ($this->file !== null) {
+			@flock($this->file, LOCK_UN); // @ - destructor must not throw
+			@fclose($this->file); // @ - destructor must not throw
+		}
+	}
+
+
+	/**
+	 * Opens the file for reading with a shared lock. A previously opened file is closed first.
+	 * @throws StreamReaderException
+	 */
+	public function open(string $filePath): static
+	{
+		$this->close();
+
+		$file = @fopen($filePath, 'r'); // @ - failure is converted to exception
+		if ($file === false) {
 			throw new StreamReaderException(sprintf('Unable to open a stream to the file %s', $filePath));
 		}
 
-		$this->file = $file;
-		if (!flock($this->file, LOCK_EX)) {
+		if (!flock($file, LOCK_SH)) {
+			fclose($file);
 			throw new StreamReaderException(sprintf('Unable to set a lock on the file %s', $filePath));
 		}
 
+		$this->file = $file;
+		$this->checkBom = true;
 		return $this;
 	}
 
 
 	/**
-	 * @param int $length
-	 * @param string $delimiter
-	 * @param string $enclosure
-	 * @param string $escapeChar
-	 * @return array<mixed>|false
+	 * Reads the next row; returns false at the end of the file. A leading UTF-8 BOM is skipped.
+	 * @param int<0, max> $length maximum line length, 0 = unlimited
+	 * @return array<int, string|null>|false
+	 * @throws StreamReaderException
 	 */
 	public function read(
 		int $length = 0,
 		string $delimiter = self::Delimiter,
 		string $enclosure = "'",
-		string $escapeChar = '\\'
-	): mixed {
-		if (($result = fgetcsv($this->file, $length, $delimiter, $enclosure, $escapeChar)) === null) { // @phpstan-ignore-line
+		string $escapeChar = '\\',
+	): array|false
+	{
+		$file = $this->getFile();
+		if ($this->checkBom) {
+			$this->checkBom = false;
+			if (fread($file, strlen(CsvStreamWriter::UtfBomSequence)) !== CsvStreamWriter::UtfBomSequence) {
+				rewind($file);
+			}
+		}
+
+		$result = fgetcsv($file, $length, $delimiter, $enclosure, $escapeChar);
+		if ($result === false && !feof($file)) {
 			throw new StreamReaderException('Unable to read the data from the CSV stream.');
 		}
 
@@ -54,9 +79,22 @@ class CsvStreamReader implements StreamReader
 	}
 
 
-	public function close(): StreamReader
+	/**
+	 * Releases the lock and closes the file. Does nothing if no file is open.
+	 * @throws StreamReaderException
+	 */
+	public function close(): static
 	{
-		if (!flock($this->file, LOCK_UN)) {
+		if ($this->file === null) {
+			return $this;
+		}
+
+		$file = $this->file;
+		$this->file = null;
+		$unlocked = flock($file, LOCK_UN);
+		fclose($file);
+
+		if (!$unlocked) {
 			throw new StreamReaderException('Unable to release the file\'s lock.');
 		}
 
@@ -77,5 +115,18 @@ class CsvStreamReader implements StreamReader
 		}
 
 		return $row;
+	}
+
+
+	/**
+	 * @return resource
+	 */
+	private function getFile()
+	{
+		if ($this->file === null) {
+			throw new StreamReaderException('The stream is not open, call open() first.');
+		}
+
+		return $this->file;
 	}
 }

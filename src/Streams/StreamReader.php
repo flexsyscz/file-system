@@ -1,15 +1,13 @@
-<?php
-
-declare(strict_types=1);
+<?php declare(strict_types=1);
 
 namespace Flexsyscz\FileSystem\Streams;
 
 
 interface StreamReader
 {
-	public function open(string $filePath): self;
+	function open(string $filePath): self;
 
-	public function read(): mixed;
+	function read(): mixed;
 
-	public function close(): self;
+	function close(): self;
 }
