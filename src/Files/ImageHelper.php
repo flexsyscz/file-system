@@ -25,19 +25,8 @@ class ImageHelper
 			? @exif_read_data($file instanceof FileUpload ? $file->getTemporaryFile() : $file) // @ - file may not contain EXIF
 			: false;
 		$image = $file instanceof FileUpload ? $file->toImage() : Image::fromFile($file);
-		if (is_array($exif) && !empty($exif['Orientation'])) {
-			$backgroundColor = ImageColor::hex('#000');
-			switch ($exif['Orientation']) {
-				case 8:
-					$image = $image->rotate(90, $backgroundColor);
-					break;
-				case 3:
-					$image = $image->rotate(180, $backgroundColor);
-					break;
-				case 6:
-					$image = $image->rotate(-90, $backgroundColor);
-					break;
-			}
+		if (is_array($exif) && isset($exif['Orientation']) && is_numeric($exif['Orientation'])) {
+			self::fixOrientation($image, (int) $exif['Orientation']);
 		}
 
 		if ($width || $height) {
@@ -45,5 +34,25 @@ class ImageHelper
 		}
 
 		return $image;
+	}
+
+
+	/**
+	 * Transforms the image to be displayed as intended by the EXIF orientation 1–8; mirrored orientations included.
+	 * Image::rotate() turns counterclockwise.
+	 */
+	private static function fixOrientation(Image $image, int $orientation): void
+	{
+		$black = ImageColor::rgb(0, 0, 0); // not visible, rotations are by right angles
+		match ($orientation) {
+			2 => $image->flip(IMG_FLIP_HORIZONTAL),
+			3 => $image->rotate(180, $black),
+			4 => $image->flip(IMG_FLIP_VERTICAL),
+			5 => $image->rotate(-90, $black)->flip(IMG_FLIP_HORIZONTAL), // transpose
+			6 => $image->rotate(-90, $black),
+			7 => $image->rotate(-90, $black)->flip(IMG_FLIP_VERTICAL), // transverse
+			8 => $image->rotate(90, $black),
+			default => null, // 1 or invalid value: as stored
+		};
 	}
 }
