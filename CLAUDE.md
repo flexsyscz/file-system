@@ -51,3 +51,8 @@ vendor/nette/coding-standard/ecs check src --preset php81 --fix  # oprava
 
 - Poslední tag `v2.1`. `branch-alias` v `composer.json` (`dev-master: 2.0-dev`) neodpovídá (výchozí větev je `main`).
 - Úpravy probíhají po krocích podle analýzy z 2026-12-13. Další krok vždy odsouhlasí uživatel.
+- Práce na 2.2 se dělá ve větvi `fixes-v2.2`, bez změn, které by rozbily zpětnou kompatibilitu.
+
+## Plán pro 3.0 (změny, které rozbijí zpětnou kompatibilitu, odložené rozhodnutím uživatele)
+
+- CSV streamy: výchozí uvozovky `'` → `"` a escape znak `'\\'` → `''` (RFC 4180). Ve 2.x zůstávají `'` a `'\\'`, protože by jinak přestaly jít číst existující soubory.

@@ -13,26 +13,47 @@ class CsvStreamWriter implements StreamWriter
 	public const Delimiter = ';';
 	public const UtfBomSequence = "\xEF\xBB\xBF";
 
-	/** @var resource */
+	/** @var resource|null */
 	private $file;
 
 
-	public function open(string $filePath, bool $appendBomSequence = true): StreamWriter
+	public function __destruct()
 	{
-		$file = fopen($filePath, 'w');
-		if (!$file) {
+		if ($this->file !== null) {
+			@flock($this->file, LOCK_UN); // @ - destructor must not throw
+			@fclose($this->file);
+		}
+	}
+
+
+	/**
+	 * Opens the file for writing with an exclusive lock and truncates it. A previously opened file is closed first.
+	 * @throws StreamWriterException
+	 */
+	public function open(string $filePath, bool $appendBomSequence = true): static
+	{
+		$this->close();
+
+		// mode 'c' does not truncate the file before the lock is acquired (unlike 'w')
+		$file = @fopen($filePath, 'c'); // @ - failure is converted to exception
+		if ($file === false) {
 			throw new StreamWriterException(sprintf('Unable to open a stream to the file %s', $filePath));
 		}
 
-		$this->file = $file;
-		if (!flock($this->file, LOCK_EX)) {
+		if (!flock($file, LOCK_EX)) {
+			fclose($file);
 			throw new StreamWriterException(sprintf('Unable to set a lock on the file %s', $filePath));
 		}
 
-		if ($appendBomSequence) {
-			if (!fwrite($this->file, self::UtfBomSequence)) {
-				throw new StreamWriterException(sprintf('Unable to write UTF BOM sequence to a file %s', $filePath));
-			}
+		$this->file = $file;
+		if (!ftruncate($file, 0)) {
+			$this->close();
+			throw new StreamWriterException(sprintf('Unable to truncate the file %s', $filePath));
+		}
+
+		if ($appendBomSequence && fwrite($file, self::UtfBomSequence) !== strlen(self::UtfBomSequence)) {
+			$this->close();
+			throw new StreamWriterException(sprintf('Unable to write UTF BOM sequence to a file %s', $filePath));
 		}
 
 		return $this;
@@ -40,19 +61,22 @@ class CsvStreamWriter implements StreamWriter
 
 
 	/**
-	 * @param array<string>|string $data
-	 * @param string $delimiter
-	 * @param string $enclosure
-	 * @param string $escapeChar
-	 * @return CsvStreamWriter
+	 * Writes one row. Only arrays are accepted, a string throws an exception.
+	 * @param array<int|string, scalar|\Stringable|null>|string $data
+	 * @throws StreamWriterException
 	 */
 	public function write(
-		$data,
+		array|string $data,
 		string $delimiter = self::Delimiter,
 		string $enclosure = "'",
-		string $escapeChar = '\\'
-	): StreamWriter {
-		if (!is_array($data) || fputcsv($this->file, $data, $delimiter, $enclosure, $escapeChar) === false) {
+		string $escapeChar = '\\',
+	): static
+	{
+		if (!is_array($data)) {
+			throw new StreamWriterException('CSV stream writer accepts only an array of values.');
+		}
+
+		if (fputcsv($this->getFile(), $data, $delimiter, $enclosure, $escapeChar) === false) {
 			throw new StreamWriterException('Unable to write the data into the CSV stream.');
 		}
 
@@ -60,12 +84,41 @@ class CsvStreamWriter implements StreamWriter
 	}
 
 
-	public function close(): StreamWriter
+	/**
+	 * Releases the lock and closes the file. Does nothing if no file is open.
+	 * @throws StreamWriterException
+	 */
+	public function close(): static
 	{
-		if (!flock($this->file, LOCK_UN)) {
+		if ($this->file === null) {
+			return $this;
+		}
+
+		$file = $this->file;
+		$this->file = null;
+		$flushed = fflush($file);
+		$unlocked = flock($file, LOCK_UN);
+		fclose($file);
+
+		if (!$flushed) {
+			throw new StreamWriterException('Unable to flush the data into the file.');
+		} elseif (!$unlocked) {
 			throw new StreamWriterException('Unable to release the file\'s lock.');
 		}
 
 		return $this;
+	}
+
+
+	/**
+	 * @return resource
+	 */
+	private function getFile()
+	{
+		if ($this->file === null) {
+			throw new StreamWriterException('The stream is not open, call open() first.');
+		}
+
+		return $this->file;
 	}
 }
