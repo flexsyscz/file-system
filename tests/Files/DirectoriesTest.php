@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Files;
 
-use Flexsyscz;
 use Flexsyscz\FileSystem\Directories\AppDirectory;
 use Flexsyscz\FileSystem\Directories\AssetsDirectory;
+use Flexsyscz\FileSystem\Directories\ConfigDirectory;
 use Flexsyscz\FileSystem\Directories\DataDirectory;
+use Flexsyscz\FileSystem\Directories\Directory;
+use Flexsyscz\FileSystem\Directories\DocumentRoot;
 use Flexsyscz\FileSystem\Directories\LogDirectory;
 use Flexsyscz\FileSystem\Directories\TempDirectory;
-use Flexsyscz\FileSystem\Directories\RootDirectory;
 use Flexsyscz\FileSystem\Directories\WwwDirectory;
 use Nette\Utils\FileSystem;
 use Tester\Assert;
@@ -24,98 +25,106 @@ require __DIR__ . '/../bootstrap.php';
  */
 class DirectoriesTest extends TestCase
 {
-	private RootDirectory $rootDir;
-	private	AppDirectory $appDir;
-	private LogDirectory $logDir;
-	private TempDirectory $tempDir;
-	private WwwDirectory $wwwDir;
-	private AssetsDirectory $assetsDir;
-	private DataDirectory $dataDir;
+	private DocumentRoot $documentRoot;
 
 
 	public function setUp(): void
 	{
-		$this->rootDir = new RootDirectory(__DIR__ . '/../Resources');
-		$this->appDir = new AppDirectory(__DIR__ . '/../Resources/app');
-		$this->logDir = new LogDirectory(__DIR__ . '/../Resources/log');
-		$this->tempDir = new TempDirectory(__DIR__ . '/../Resources/temp');
-		$this->wwwDir = new WwwDirectory(__DIR__ . '/../Resources/www');
-		$this->assetsDir = new AssetsDirectory(__DIR__ . '/../Resources/www/assets');
-		$this->dataDir = new DataDirectory(__DIR__ . '/../Resources/www/data');
+		$this->documentRoot = new DocumentRoot(TempDir . '/www');
 	}
 
 
-	public function testDirectories(): void
+	public function tearDown(): void
 	{
-		// Root
-		Assert::equal(FileSystem::normalizePath(__DIR__ . '/../Resources/app/..'), $this->rootDir->getAbsolutePath());
-		Assert::equal('test', $this->rootDir->getRelativePath('test'));
-
-		// App
-		Assert::equal(FileSystem::normalizePath(__DIR__ . '/../Resources/app'), $this->appDir->getAbsolutePath());
-
-		$this->appDir->createDir('bin');
-		$this->appDir->write('bin/test.txt', 'Test');
-
-		Assert::true($this->appDir->exists('bin/test.txt'));
-
-		$this->appDir->delete();
+		FileSystem::delete(TempDir);
+	}
 
 
-		// Log
-		Assert::equal(FileSystem::normalizePath(__DIR__ . '/../Resources/log'), $this->logDir->getAbsolutePath());
-
-		$this->logDir->createDir('errors');
-		$this->logDir->write('errors/error.log', 'Error');
-
-		Assert::true($this->logDir->exists('errors/error.log'));
-
-		$this->logDir->delete();
-
-
-		// Temp
-		Assert::equal(FileSystem::normalizePath(__DIR__ . '/../Resources/temp'), $this->tempDir->getAbsolutePath());
-
-		$this->tempDir->createDir('cache');
-		$this->tempDir->write('cache/test.txt', 'Data');
-
-		Assert::true($this->tempDir->exists('cache/test.txt'));
-
-		$this->tempDir->delete();
+	/**
+	 * @return array<array{class-string<Directory>, string, string}>
+	 */
+	public function getDirectories(): array
+	{
+		return [
+			[AppDirectory::class, 'app', 'bin/test.txt'],
+			[ConfigDirectory::class, 'config', 'local/config.neon'],
+			[LogDirectory::class, 'log', 'errors/error.log'],
+			[TempDirectory::class, 'temp', 'cache/test.txt'],
+			[WwwDirectory::class, 'www', 'images/hello.jpg'],
+			[AssetsDirectory::class, 'www/assets', 'dist/main.js'],
+			[DataDirectory::class, 'www/data', 'users/profile.jpg'],
+		];
+	}
 
 
-		// Www
-		Assert::equal(FileSystem::normalizePath(__DIR__ . '/../Resources/www'), $this->wwwDir->getAbsolutePath());
+	/**
+	 * @param class-string<Directory> $class
+	 * @dataProvider getDirectories
+	 */
+	public function testBasicOperations(string $class, string $dirName, string $file): void
+	{
+		$dir = new $class(TempDir . '/' . $dirName, $this->documentRoot);
 
-		$this->wwwDir->createDir('images');
-		$this->wwwDir->write('images/hello.jpg', 'Data');
+		Assert::same(FileSystem::normalizePath(TempDir . '/' . $dirName), $dir->getAbsolutePath());
+		Assert::true($dir->exists(), 'directory is auto-created');
 
-		Assert::true($this->wwwDir->exists('images/hello.jpg'));
+		$dir->createDir(dirname($file));
+		Assert::true($dir->exists(dirname($file)));
 
-		$this->wwwDir->delete();
+		$dir->write($file, 'content');
+		Assert::true($dir->exists($file));
+		Assert::same('content', $dir->read($file));
+		Assert::same(FileSystem::normalizePath(TempDir . '/' . $dirName . '/' . $file), $dir->getAbsolutePath($file));
 
-
-		// Assets
-		Assert::equal(FileSystem::normalizePath(__DIR__ . '/../Resources/www/assets'), $this->assetsDir->getAbsolutePath());
-
-		$this->assetsDir->createDir('dist');
-		$this->assetsDir->write('dist/main.js', 'JS');
-
-		Assert::true($this->assetsDir->exists('dist/main.js'));
-
-		$this->assetsDir->delete();
+		$dir->delete();
+		Assert::false($dir->exists());
+	}
 
 
-		// Data
-		Assert::equal(FileSystem::normalizePath(__DIR__ . '/../Resources/www/data'), $this->dataDir->getAbsolutePath());
+	public function testAutoCreateDisabled(): void
+	{
+		$dir = new DataDirectory(TempDir . '/www/data', $this->documentRoot, autoCreateDir: false);
+		Assert::false($dir->exists());
+	}
 
-		$this->dataDir->createDir('users');
-		$this->dataDir->write('users/profile.jpg', 'Photo');
 
-		Assert::true($this->dataDir->exists('users/profile.jpg'));
+	public function testRelativePath(): void
+	{
+		$www = new WwwDirectory(TempDir . '/www', $this->documentRoot);
+		Assert::same('images/hello.jpg', $www->getRelativePath('images/hello.jpg'));
 
-		$this->dataDir->delete();
+		$data = new DataDirectory(TempDir . '/www/data', $this->documentRoot);
+		Assert::same('data/users/profile.jpg', $data->getRelativePath('users/profile.jpg'));
+	}
+
+
+	public function testReadLines(): void
+	{
+		$dir = new DataDirectory(TempDir . '/www/data', $this->documentRoot);
+		$dir->write('lines.txt', "first\nsecond\n");
+
+		Assert::same(['first', 'second'], iterator_to_array($dir->readLines('lines.txt'), false));
+		Assert::same(["first\n", "second\n"], iterator_to_array($dir->readLines('lines.txt', stripNewLines: false), false));
+	}
+
+
+	public function testRenameAndCopy(): void
+	{
+		$dir = new DataDirectory(TempDir . '/www/data', $this->documentRoot);
+		$dir->write('a.txt', 'A');
+
+		$dir->copy('a.txt', 'b.txt');
+		Assert::same('A', $dir->read('b.txt'));
+		Assert::true($dir->exists('a.txt'));
+
+		$dir->rename('b.txt', 'c.txt');
+		Assert::false($dir->exists('b.txt'));
+		Assert::same('A', $dir->read('c.txt'));
+
+		$dir->delete('c.txt');
+		Assert::false($dir->exists('c.txt'));
+		Assert::true($dir->exists('a.txt'));
 	}
 }
 
-(new DirectoriesTest())->run();
+(new DirectoriesTest)->run();

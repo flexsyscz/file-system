@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+Knihovna `flexsyscz/file-system`: správa adresářů aplikace, uploadů (nad `nette/http`), CSV streamů a úprav obrázků (nad `nette/utils`).
+
+## Prostředí a podporované verze
+
+- PHP `>=8.1`; testuje se na **PHP 8.1, 8.2, 8.3 a 8.4** (brew: `php@8.1` … `php@8.4`, binárky v `$(brew --prefix)/opt/php@X.Y/bin/php`).
+- Výchozí `php` v systému je novější (8.6), na testy ho **nepoužívat**.
+- Povinná rozšíření: `ext-gd`, `ext-exif` (ve všech brew verzích jsou).
+- Závislosti: `nette/http ^3.3` (s ním přichází `nette/utils ^4.0`), dev: `nette/tester`, `phpstan/phpstan-nette` (PHPStan 2), `nette/coding-standard`.
+- Autoload je typu `classmap` → po přidání, přejmenování nebo smazání třídy spustit `composer dump-autoload`.
+
+## Příkazy
+
+```sh
+# testy na všech podporovaných verzích PHP
+for v in 8.1 8.2 8.3 8.4; do
+  PHP="$(brew --prefix)/opt/php@$v/bin/php"
+  echo "== PHP $v"; "$PHP" vendor/bin/tester -p "$PHP" -C tests || break
+done
+
+# statická analýza (level 9, jen src/)
+"$(brew --prefix)/opt/php@8.1/bin/php" vendor/bin/phpstan analyse
+
+# coding standard (Nette, preset php81)
+vendor/nette/coding-standard/ecs check src --preset php81        # kontrola
+vendor/nette/coding-standard/ecs check src --preset php81 --fix  # oprava
+```
+
+`run-tests.sh`, `check-cs.sh` a `fix-cs.sh` jsou lokální skripty (ignorované v gitu). `run-tests.sh` spouští tester nad `.`, tedy i nad `vendor/`; používej příkaz výše.
+
+## Struktura
+
+- `src/Directories/`: abstraktní `Directory` (operace s relativní cestou přes `Nette\Utils\FileSystem`), `DocumentRoot` (kořen pro `getRelativePath()`), konkrétní final třídy `App/Assets/Config/Data/Log/Temp/WwwDirectory` (jen typové rozlišení pro DI autowiring).
+- `src/Uploads/`: `Receiver` (vytváří `Container` z `FileUpload`), `Container` (readonly obal nad `FileUpload`).
+- `src/Files/`: `ImageFile` (interface), `FileObject` (trait s `isImage()`), `ImageHelper` (EXIF orientace a resize).
+- `src/Streams/`: interfacy `StreamReader`/`StreamWriter` a implementace `Csv/CsvStreamReader`, `Csv/CsvStreamWriter`.
+- `src/Exceptions/`: vlastní výjimky knihovny.
+- `tests/`: Nette Tester, `tests/bootstrap.php`; testy jsou `*Test.php` a používají `TestCase` s anotací `@testCase` (každá metoda běží ve vlastním procesu).
+  - Dočasné soubory patří jen do konstanty `TempDir` (`tests/temp/<pid>`, definuje ji bootstrap). Test ji v `tearDown()` maže přes `FileSystem::delete(TempDir)`.
+  - `tests/temp`, `tests/log` a `tests/*/output` jsou v `tests/.gitignore`.
+
+## Konvence
+
+- Nette coding standard: taby, `declare(strict_types=1)`, PascalCase konstanty, abecedně řazené `use`, trailing comma ve víceřádkových signaturách.
+- PHPStan level 9 musí projít bez chyb. Výjimky dávat do `phpstan.neon`, ne jako `@phpstan-ignore-line`.
+- Kód musí běžet na PHP 8.1: žádné typované konstanty, `readonly class`, property hooks, asymetrická viditelnost ani jiné novější funkce.
+- Commity: krátká zpráva v angličtině, malými písmeny (viz `git log`).
+
+## Stav projektu
+
+- Poslední tag `v2.1`. `branch-alias` v `composer.json` (`dev-master: 2.0-dev`) neodpovídá (výchozí větev je `main`).
+- Úpravy probíhají po krocích podle analýzy z 2026-12-13. Další krok vždy odsouhlasí uživatel.
