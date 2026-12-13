@@ -133,3 +133,9 @@ It runs on PHP 8.4+ in its own environment and reads the target PHP version from
 composer create-project dresscode/dresscode temp/dresscode --no-dev
 php temp/dresscode/bin/dresscode check   # or fix
 ```
+
+
+License
+-------
+
+New BSD License or GNU GPL 2.0 or 3.0, see [LICENSE](LICENSE).
