@@ -13,6 +13,7 @@ use Flexsyscz\FileSystem\Directories\DocumentRoot;
 use Flexsyscz\FileSystem\Directories\LogDirectory;
 use Flexsyscz\FileSystem\Directories\TempDirectory;
 use Flexsyscz\FileSystem\Directories\WwwDirectory;
+use Flexsyscz\FileSystem\Exceptions\InvalidArgumentException;
 use Nette\Utils\FileSystem;
 use Tester\Assert;
 use Tester\TestCase;
@@ -95,6 +96,105 @@ class DirectoriesTest extends TestCase
 
 		$data = new DataDirectory(TempDir . '/www/data', $this->documentRoot);
 		Assert::same('data/users/profile.jpg', $data->getRelativePath('users/profile.jpg'));
+	}
+
+
+	public function testRelativePathOutsideDocumentRoot(): void
+	{
+		$log = new LogDirectory(TempDir . '/log', $this->documentRoot);
+		Assert::exception(
+			fn() => $log->getRelativePath('error.log'),
+			InvalidArgumentException::class,
+			'%a%is outside the document root%a%',
+		);
+
+		// sibling directory sharing the document root's name as a prefix
+		$sibling = new DataDirectory(TempDir . '/www-data', $this->documentRoot);
+		Assert::exception(
+			fn() => $sibling->getRelativePath('file.txt'),
+			InvalidArgumentException::class,
+		);
+	}
+
+
+	public function testTrailingSeparatorIsNormalized(): void
+	{
+		$documentRoot = new DocumentRoot(TempDir . '/www/');
+		Assert::same(FileSystem::normalizePath(TempDir . '/www'), $documentRoot->path);
+
+		$data = new DataDirectory(TempDir . '/www/data/', $documentRoot);
+		Assert::same(FileSystem::normalizePath(TempDir . '/www/data'), $data->getAbsolutePath());
+		Assert::same('data/a.txt', $data->getRelativePath('a.txt'));
+	}
+
+
+	public function testEmptyDirPathIsRejected(): void
+	{
+		Assert::exception(fn() => new DocumentRoot(''), InvalidArgumentException::class);
+		Assert::exception(fn() => new DataDirectory('.', $this->documentRoot), InvalidArgumentException::class);
+	}
+
+
+	public function testZeroIsValidFileName(): void
+	{
+		$dir = new DataDirectory(TempDir . '/www/data', $this->documentRoot);
+		$dir->write('0', 'zero');
+		$dir->write('keep.txt', 'keep');
+
+		Assert::same(FileSystem::normalizePath(TempDir . '/www/data/0'), $dir->getAbsolutePath('0'));
+		Assert::same('zero', $dir->read('0'));
+
+		$dir->delete('0');
+		Assert::false($dir->exists('0'));
+		Assert::true($dir->exists('keep.txt'), 'delete(\'0\') must not delete the whole directory');
+	}
+
+
+	/**
+	 * @return array<array{string}>
+	 */
+	public function getTraversalPaths(): array
+	{
+		return [
+			['..'],
+			['../secret.txt'],
+			['../../etc/passwd'],
+			['sub/../../secret.txt'],
+			['..\\secret.txt'],
+			['../data-other/file.txt'],
+		];
+	}
+
+
+	/**
+	 * @dataProvider getTraversalPaths
+	 */
+	public function testPathTraversalIsRejected(string $path): void
+	{
+		$dir = new DataDirectory(TempDir . '/www/data', $this->documentRoot);
+		FileSystem::write(TempDir . '/www/secret.txt', 'secret');
+
+		Assert::exception(fn() => $dir->getAbsolutePath($path), InvalidArgumentException::class, '%a%is outside the directory%a%');
+		Assert::exception(fn() => $dir->read($path), InvalidArgumentException::class);
+		Assert::exception(fn() => $dir->write($path, 'x'), InvalidArgumentException::class);
+		Assert::exception(fn() => $dir->delete($path), InvalidArgumentException::class);
+		Assert::exception(fn() => $dir->exists($path), InvalidArgumentException::class);
+		Assert::exception(fn() => $dir->copy('a.txt', $path), InvalidArgumentException::class);
+		Assert::exception(fn() => $dir->rename($path, 'b.txt'), InvalidArgumentException::class);
+
+		Assert::same('secret', FileSystem::read(TempDir . '/www/secret.txt'));
+	}
+
+
+	public function testPathsInsideDirectoryAreAllowed(): void
+	{
+		$dir = new DataDirectory(TempDir . '/www/data', $this->documentRoot);
+		$base = FileSystem::normalizePath(TempDir . '/www/data');
+
+		Assert::same($base . DIRECTORY_SEPARATOR . 'b.txt', $dir->getAbsolutePath('a/../b.txt'));
+		Assert::same($base . DIRECTORY_SEPARATOR . 'a' . DIRECTORY_SEPARATOR . 'b.txt', $dir->getAbsolutePath('./a//b.txt'));
+		Assert::same($base . DIRECTORY_SEPARATOR . 'etc' . DIRECTORY_SEPARATOR . 'passwd', $dir->getAbsolutePath('/etc/passwd'));
+		Assert::same($base, $dir->getAbsolutePath('a/..'));
 	}
 
 

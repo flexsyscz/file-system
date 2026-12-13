@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flexsyscz\FileSystem\Directories;
 
+use Flexsyscz\FileSystem\Exceptions\InvalidArgumentException;
 use Nette\Utils\FileSystem;
 
 
@@ -15,7 +16,7 @@ abstract class Directory
 
 	public function __construct(string $dirPath, DocumentRoot $documentRoot, bool $autoCreateDir = true)
 	{
-		$this->dirPath = FileSystem::normalizePath($dirPath);
+		$this->dirPath = DocumentRoot::normalizeDirPath($dirPath);
 		$this->documentRoot = $documentRoot;
 
 		if ($autoCreateDir && !$this->exists()) {
@@ -24,15 +25,38 @@ abstract class Directory
 	}
 
 
+	/**
+	 * Returns the path relative to the document root, always with forward slashes (suitable for URLs).
+	 * @throws InvalidArgumentException if the path is outside the directory or the directory is outside the document root
+	 */
 	public function getRelativePath(string $path): string
 	{
-		return (string) preg_replace('#^/#', '', str_replace($this->documentRoot->path, '', $this->getAbsolutePath($path)));
+		$absolutePath = $this->getAbsolutePath($path);
+		$root = $this->documentRoot->path;
+		if (!self::isInside($absolutePath, $root)) {
+			throw new InvalidArgumentException(sprintf("Path '%s' is outside the document root '%s'.", $absolutePath, $root));
+		}
+
+		return ltrim(str_replace(DIRECTORY_SEPARATOR, '/', substr($absolutePath, strlen($root))), '/');
 	}
 
 
+	/**
+	 * Returns the normalized absolute path; null or empty string returns the directory itself.
+	 * @throws InvalidArgumentException if the path points outside the directory (e.g. '../secret')
+	 */
 	public function getAbsolutePath(?string $relativePath = null): string
 	{
-		return $this->dirPath . ($relativePath ? DIRECTORY_SEPARATOR . $relativePath : '');
+		if ($relativePath === null || $relativePath === '') {
+			return $this->dirPath;
+		}
+
+		$path = FileSystem::normalizePath($this->dirPath . DIRECTORY_SEPARATOR . $relativePath);
+		if (!self::isInside($path, $this->dirPath)) {
+			throw new InvalidArgumentException(sprintf("Path '%s' is outside the directory '%s'.", $relativePath, $this->dirPath));
+		}
+
+		return $path;
 	}
 
 
@@ -72,6 +96,9 @@ abstract class Directory
 	}
 
 
+	/**
+	 * Deletes the file or directory; without an argument deletes the whole directory.
+	 */
 	public function delete(?string $relativePath = null): void
 	{
 		FileSystem::delete($this->getAbsolutePath($relativePath));
@@ -81,5 +108,12 @@ abstract class Directory
 	public function exists(?string $relativePath = null): bool
 	{
 		return file_exists($this->getAbsolutePath($relativePath));
+	}
+
+
+	private static function isInside(string $path, string $dirPath): bool
+	{
+		return $path === $dirPath
+			|| str_starts_with($path, rtrim($dirPath, '/\\') . DIRECTORY_SEPARATOR);
 	}
 }
