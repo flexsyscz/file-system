@@ -108,6 +108,44 @@ class ContainerTest extends TestCase
 
 		Assert::false(is_file($source));
 		Assert::same('content', FileSystem::read($dest));
+		Assert::same($dest, $container->getTemporaryFile(), 'points to the new location after move');
+		Assert::same('content', $container->getContents());
+	}
+
+
+	public function testTemporaryFileAndContents(): void
+	{
+		$upload = $this->createUpload('file.txt', 'hello world');
+		$container = new Container($upload);
+
+		Assert::same($upload->getTemporaryFile(), $container->getTemporaryFile());
+		Assert::same('hello world', $container->getContents());
+	}
+
+
+	public function testSuggestedExtension(): void
+	{
+		// detected from the content, not from the name
+		Assert::same('png', (new Container($this->createImageUpload('photo.txt', 10, 10)))->getSuggestedExtension());
+
+		$image = TempDir . '/upload/photo.bin';
+		Image::fromBlank(10, 10)->save($image, type: Image::JPEG);
+		Assert::same('jpeg', (new Container(self::fileUploadFromPath($image)))->getSuggestedExtension());
+	}
+
+
+	public function testFailedUploadHasNoContents(): void
+	{
+		$container = new Container(new FileUpload([
+			'name' => 'big.jpg',
+			'size' => 0,
+			'tmp_name' => '',
+			'error' => UPLOAD_ERR_INI_SIZE,
+		]));
+
+		Assert::same('', $container->getTemporaryFile());
+		Assert::null($container->getContents());
+		Assert::null($container->getSuggestedExtension());
 	}
 
 

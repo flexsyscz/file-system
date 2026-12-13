@@ -92,6 +92,9 @@ $receiver->save($fileUpload, function (Container $file) use ($dataDir): void {
 `getRandomizedName()` returns the name prefixed with a random string, e.g. `k3j9x0a1b2_photo.jpg`. Length, charset
 and the way of composing can be changed: `getRandomizedName(6, '0-9', fn($prefix, $name) => "$name-$prefix")`.
 
+`getTemporaryFile()`, `getContents()` and `getSuggestedExtension()` (detected from the content, e.g. `png`) are
+passed through from `FileUpload`; after `moveUpload()` the temporary file is the new location.
+
 `ImageHelper::getOptimizedImage()` can be used directly with a file path as well.
 
 

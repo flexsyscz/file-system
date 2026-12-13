@@ -50,6 +50,34 @@ final class Container implements ImageFile
 
 
 	/**
+	 * Returns the path to the uploaded file; after moveUpload() it is the new location.
+	 */
+	public function getTemporaryFile(): string
+	{
+		return $this->fileUpload->getTemporaryFile();
+	}
+
+
+	/**
+	 * Returns the contents of the uploaded file, or null if the upload was not successful.
+	 */
+	public function getContents(): ?string
+	{
+		return $this->fileUpload->getContents();
+	}
+
+
+	/**
+	 * Returns the file extension (without the dot) corresponding to the MIME type detected from the content,
+	 * or null if it cannot be detected.
+	 */
+	public function getSuggestedExtension(): ?string
+	{
+		return $this->fileUpload->getSuggestedExtension();
+	}
+
+
+	/**
 	 * Returns the sanitized name prefixed with a random string, e.g. 'k3j9x0a1b2_photo.jpg'.
 	 * @param (callable(string $prefix, string $name): mixed)|null $mapper custom composition of the prefix and the name,
 	 *     must return a string
