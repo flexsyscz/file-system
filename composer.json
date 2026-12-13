@@ -13,16 +13,22 @@
 	"require": {
 		"php": ">=8.1",
 		"nette/http": "^3.3",
-		"ext-gd": "*",
-		"ext-exif": "*"
+		"nette/utils": "^4.0.4",
+		"ext-fileinfo": "*",
+		"ext-gd": "*"
 	},
 	"require-dev": {
 		"nette/tester": "^2.5",
 		"phpstan/phpstan-nette": "^2.0",
 		"nette/coding-standard": "^3.4"
 	},
+	"suggest": {
+		"ext-exif": "to fix the orientation of photos by EXIF data in ImageHelper::getOptimizedImage()"
+	},
 	"autoload": {
-		"classmap": ["src/"]
+		"psr-4": {
+			"Flexsyscz\\FileSystem\\": "src/"
+		}
 	},
 	"minimum-stability": "stable",
 	"scripts": {
@@ -31,7 +37,7 @@
 	},
 	"extra": {
 		"branch-alias": {
-			"dev-master": "2.0-dev"
+			"dev-main": "2.2-dev"
 		}
 	},
 	"config": {

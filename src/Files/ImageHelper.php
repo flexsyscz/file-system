@@ -22,7 +22,9 @@ class ImageHelper
 	 */
 	public static function getOptimizedImage(string|FileUpload $file, int|string|null $width = null, int|string|null $height = null, int $flags = Image::OrSmaller): Image
 	{
-			$exif = @exif_read_data($file instanceof FileUpload ? $file->getTemporaryFile() : $file);
+			$exif = function_exists('exif_read_data') // ext-exif is optional, without it the orientation is not fixed
+				? @exif_read_data($file instanceof FileUpload ? $file->getTemporaryFile() : $file) // @ - file may not contain EXIF
+				: false;
 			$image = $file instanceof FileUpload ? $file->toImage() : Image::fromFile($file);
 			if (is_array($exif) && !empty($exif['Orientation'])) {
 				$backgroundColor = ImageColor::hex('#000');

@@ -5,10 +5,11 @@ Knihovna `flexsyscz/file-system`: správa adresářů aplikace, uploadů (nad `n
 ## Prostředí a podporované verze
 
 - PHP `>=8.1`; testuje se na **PHP 8.1, 8.2, 8.3 a 8.4** (brew: `php@8.1` … `php@8.4`, binárky v `$(brew --prefix)/opt/php@X.Y/bin/php`).
-- Výchozí `php` v systému je novější (8.6), na testy ho **nepoužívat**.
-- Povinná rozšíření: `ext-gd`, `ext-exif` (ve všech brew verzích jsou).
-- Závislosti: `nette/http ^3.3` (s ním přichází `nette/utils ^4.0`), dev: `nette/tester`, `phpstan/phpstan-nette` (PHPStan 2), `nette/coding-standard`.
-- Autoload je typu `classmap` → po přidání, přejmenování nebo smazání třídy spustit `composer dump-autoload`.
+- Výchozí `php` v systému je novější (8.6), na testy ho **nepoužívat**. Není to podporovaná verze.
+- Povinná rozšíření: `ext-gd`, `ext-fileinfo`. Volitelné (`suggest`): `ext-exif`, bez něj `ImageHelper` neopravuje orientaci fotek. Všechna jsou ve všech brew verzích.
+- Závislosti: `nette/http ^3.3`, `nette/utils ^4.0.4`. Dev: `nette/tester`, `phpstan/phpstan-nette` (PHPStan 2), `nette/coding-standard` (Composer ho hlásí jako abandoned, nástupce je `dresscode/dresscode`).
+- Autoload: PSR-4 `Flexsyscz\FileSystem\` → `src/`. Cesta k souboru musí odpovídat namespace.
+- `composer.lock` je v gitu ignorovaný. Composer spouštěj pod PHP 8.1 (`"$(brew --prefix)/opt/php@8.1/bin/php" $(which composer) update`), aby dev závislosti šly nainstalovat na všech podporovaných verzích.
 
 ## Příkazy
 
@@ -27,7 +28,7 @@ vendor/nette/coding-standard/ecs check src --preset php81        # kontrola
 vendor/nette/coding-standard/ecs check src --preset php81 --fix  # oprava
 ```
 
-`run-tests.sh` (PHPStan + testy na 8.1–8.4), `check-cs.sh` a `fix-cs.sh` jsou lokální skripty, ignorované v gitu. Testeru se vždy musí předat `-p <php>`, jinak testy poběží na výchozím `php` z PATH (8.6). Tam padají kvůli deprecation hláškám z `react/promise` a `nette/tester`.
+`run-tests.sh` (PHPStan + testy na 8.1–8.4), `check-cs.sh` a `fix-cs.sh` jsou lokální skripty, ignorované v gitu. `run-tests.sh` je v POSIX sh (`#!/usr/bin/env sh`) a funguje přes `sh`, `bash`, `zsh` i `./run-tests.sh`. Bez bashismů a zshismů: žádná pole ani glob kvalifikátory, žádné spoléhání na rozdělení proměnné na slova (zsh ho nedělá). Testeru se vždy musí předat `-p <php>`, jinak testy poběží na výchozím `php` z PATH (8.6).
 
 ## Struktura
 
