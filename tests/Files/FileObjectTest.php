@@ -26,8 +26,8 @@ Assert::true($file->isImage());
 Assert::true($file->isImage);
 Assert::true($file->isImage());
 
-Assert::true((new TestFile('image/jpeg'))->isImage());
-Assert::true((new TestFile('image/gif'))->isImage());
-Assert::false((new TestFile('image/svg+xml'))->isImage(), 'SVG is not supported by GD');
-Assert::false((new TestFile('text/plain'))->isImage());
-Assert::false((new TestFile(null))->isImage());
+Assert::true(new TestFile('image/jpeg')->isImage());
+Assert::true(new TestFile('image/gif')->isImage());
+Assert::false(new TestFile('image/svg+xml')->isImage(), 'SVG is not supported by GD');
+Assert::false(new TestFile('text/plain')->isImage());
+Assert::false(new TestFile(null)->isImage());

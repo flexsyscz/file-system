@@ -6,8 +6,9 @@ Společná pravidla knihoven (PHP verze, DressCode, CI, konvence, vydávání) j
 
 ## Prostředí
 
+- Větev `3.0-dev` podporuje **PHP 8.4 a vyšší** (testuje se 8.4–8.6), řada 2.x na `main` zůstává na 8.1–8.4. Composer a PHPStan spouštět pod PHP 8.4. Lokální `vendor` je společný pro obě větve, po přepnutí větve spustit `composer update`.
 - Povinná rozšíření: `ext-gd`, `ext-fileinfo`. Volitelné (`suggest`): `ext-exif`, bez něj `ImageHelper` neopravuje orientaci fotek. Všechna jsou ve všech brew verzích.
-- Závislosti: `nette/http ^3.3`, `nette/utils ^4.0.4`. Dev: `nette/tester`, `phpstan/phpstan-nette` (PHPStan 2).
+- Závislosti: `nette/http ^3.4.3`, `nette/utils ^4.0.4`. Dev: `nette/tester`, `phpstan/phpstan-nette` (PHPStan 2).
 - Autoload: PSR-4 `Flexsyscz\FileSystem\` → `src/`. Cesta k souboru musí odpovídat namespace.
 - `@` musí mít komentář s důvodem na stejném řádku: `// @ - důvod`.
 
@@ -15,13 +16,13 @@ Společná pravidla knihoven (PHP verze, DressCode, CI, konvence, vydávání) j
 
 ```sh
 # testy na všech podporovaných verzích PHP
-for v in 8.1 8.2 8.3 8.4; do
+for v in 8.4 8.5 8.6; do
   PHP="$(brew --prefix)/opt/php@$v/bin/php"
   echo "== PHP $v"; "$PHP" vendor/bin/tester -p "$PHP" -C tests || break
 done
 
 # statická analýza (level 9, src/ i tests/)
-"$(brew --prefix)/opt/php@8.1/bin/php" vendor/bin/phpstan analyse
+"$(brew --prefix)/opt/php@8.4/bin/php" vendor/bin/phpstan analyse
 
 ./check-cs.sh            # DressCode kontrola
 ./fix-cs.sh              # DressCode oprava

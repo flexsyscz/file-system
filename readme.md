@@ -15,7 +15,7 @@ See [CHANGELOG](CHANGELOG.md) for the list of changes.
 Requirements
 ------------
 
-- PHP 8.1 – 8.4
+- PHP 8.4 or higher
 - extensions `gd` and `fileinfo`
 - optional extension `exif` (fixes the orientation of photos in `ImageHelper`)
 

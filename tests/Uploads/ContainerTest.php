@@ -126,11 +126,11 @@ class ContainerTest extends TestCase
 	public function testSuggestedExtension(): void
 	{
 		// detected from the content, not from the name
-		Assert::same('png', (new Container($this->createImageUpload('photo.txt', 10, 10)))->getSuggestedExtension());
+		Assert::same('png', new Container($this->createImageUpload('photo.txt', 10, 10))->getSuggestedExtension());
 
 		$image = TempDir . '/upload/photo.bin';
 		Image::fromBlank(10, 10)->save($image, type: Image::JPEG);
-		Assert::same('jpeg', (new Container(self::fileUploadFromPath($image)))->getSuggestedExtension());
+		Assert::same('jpeg', new Container(self::fileUploadFromPath($image))->getSuggestedExtension());
 	}
 
 
